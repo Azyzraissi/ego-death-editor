@@ -623,7 +623,9 @@ $('#share').onclick = async () => {
 $('#outclose').onclick = () => $('#out').close();
 
 /* ---------- the last edit survives Safari closing the tab ---------- */
-const db = () => new Promise((ok, no) => { const r = indexedDB.open('ego', 1); r.onupgradeneeded = () => r.result.createObjectStore('kv'); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
+// the beta is served from /beta/ on the same site as the released version, so it keeps its last edit apart
+const DB = /^\/beta(\/|$)/.test(location.pathname) ? 'ego-beta' : 'ego';
+const db = () => new Promise((ok, no) => { const r = indexedDB.open(DB, 1); r.onupgradeneeded = () => r.result.createObjectStore('kv'); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
 const kv = async (mode, fn) => { const d = await db(); return new Promise((ok, no) => { const t = d.transaction('kv', mode), q = fn(t.objectStore('kv')); t.oncomplete = () => { ok(q.result); d.close(); }; t.onerror = () => no(t.error); }); };
 let pt;
 function persist(now) {
