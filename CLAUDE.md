@@ -5,7 +5,7 @@ Photo editor in the style of Hayley Williams' "Ego Death at a Bachelorette Party
 ## Publishing
 - Push to `main` = live on https://ego.azyz.dev within about a minute through Cloudflare Builds (Worker `ego-death-style`, config in `wrangler.jsonc`, static files from `public/`). To confirm, compare https://ego.azyz.dev/version.json with the pushed commit.
 - The start screen shows the release number ("Version 1.2", in `public/index.html`). Each release the owner asks for goes up by 0.1: change it there and add a section to `CHANGELOG.md`. The build also writes `public/version.json` with the commit, only for checking a deploy.
-- The editor lives on `ego.azyz.dev`. The bare `azyz.dev` shows the owner's under-construction page, `public/soon/index.html`; `src/worker.js` picks by hostname. Keep every path relative and never hard-code the domain in the editor.
+- The editor lives on `ego.azyz.dev`. The bare `azyz.dev` is the owner's portfolio, a separate Worker (`azyz-dev`, repo `Azyzraissi/azyz.dev`): never add that route here. Keep every path relative and never hard-code the domain in the editor.
 - The start screen carries the tribute, thanks, a Credits section and the owner's socials (`@azyz.dev`). Full credits with sources are in `CREDITS.md`; keep the two in step.
 - This repository is public. The original album covers are never committed: they were only references for cutting out the doodles. The doodles and the app icon belong to the album's creators and are outside the MIT license, as `LICENSE` and `CREDITS.md` say.
 

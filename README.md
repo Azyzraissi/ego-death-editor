@@ -30,7 +30,7 @@ Then open http://localhost:8787. Any static host can serve the `public` folder.
 
 ## Hosting
 
-Every push to `main` goes live through a Cloudflare Worker (`wrangler.jsonc`). It serves the editor on ego.azyz.dev and a small under-construction page (`public/soon/`) on azyz.dev.
+Every push to `main` goes live on ego.azyz.dev through a Cloudflare Worker that serves the `public` folder (`wrangler.jsonc`).
 
 ## Credits and license
 
