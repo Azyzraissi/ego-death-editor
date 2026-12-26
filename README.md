@@ -4,11 +4,11 @@ A photo editor for grainy black and white pictures with yellow chalk drawn on to
 
 **Try it: [ego.azyz.dev](https://ego.azyz.dev)**
 
-- Chalk doodles drawn by code, so no two are the same
+- Chalk doodles drawn by code, so no two are the same, and 47 taken from the album's artwork
 - Freehand chalk, chalk lettering, and an eraser to tuck chalk behind someone
 - Black and white, contrast, grain, fade, vignette and warmth
 - Made for phones first, with mouse, trackpad and keyboard support on a computer
-- Photos never leave your device
+- Photos keep their full size and never leave your device
 
 ## Run it
 
@@ -28,12 +28,14 @@ Then open http://localhost:8787. Any static host can serve the `public` folder.
 | `public/js/app.js` | The editor |
 | `public/js/icons.js` | The interface icons |
 
-## Not included
+## Hosting
 
-The version at ego.azyz.dev also has doodles taken from the album artwork. They are not mine to license, so they are not in this repository, and the editor hides their tab without them.
+Every push to `main` goes live through a Cloudflare Worker (`wrangler.jsonc`). It serves the editor on ego.azyz.dev and a small under-construction page (`public/soon/`) on azyz.dev.
 
-## Credits
+## Credits and license
 
-Thank you to Hayley Williams for being awesome, to her label Post Atlantic, and to Luum Studio, who designed the album. This is an unofficial fan project. It is not affiliated with or endorsed by any of them.
+Thank you to Hayley Williams for being awesome. The people behind the album are listed in [CREDITS.md](CREDITS.md). This is an unofficial fan project.
 
-Made by Azyz: [Threads](https://www.threads.net/@azyz.dev), [Instagram](https://www.instagram.com/azyz.dev), [GitHub](https://github.com/Azyzraissi). The code is under the [MIT License](LICENSE).
+The code is under the [MIT License](LICENSE). The doodles in `public/doodles/` and the app icon come from the album's artwork: they belong to their creators and are not covered by it.
+
+Made by Azyz: [Threads](https://www.threads.net/@azyz.dev), [Instagram](https://www.instagram.com/azyz.dev), [GitHub](https://github.com/Azyzraissi).

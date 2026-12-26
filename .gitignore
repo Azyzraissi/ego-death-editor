@@ -1,2 +1,8 @@
 .DS_Store
+node_modules/
+.wrangler/
+__pycache__/
 public/version.json
+public/_*
+!public/_headers
+Refrences/

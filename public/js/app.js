@@ -6,7 +6,8 @@ import { icon } from './icons.js';
 const $ = (s, r = document) => r.querySelector(s);
 const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids); return n; };
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
-const MAX_PHOTO = 3000, EXPORT_EDGE = 2700;
+// Photos keep their own size up to what the browser can hold: Safari on iPhone and iPad stops at 16.7 million pixels per canvas.
+const MAX_AREA = matchMedia('(pointer: coarse)').matches ? 4096 * 4096 : 50e6, MAX_EDGE = 8192, TILE = 2048;
 
 let look, cuts = [];
 let photo = null, photoBlob = null;
@@ -45,10 +46,10 @@ function cutImage(id) {
   return images.get(id);
 }
 // k = size of the doodle's whole box; s = width of the inked part. Both in frame units.
-async function bake(it, px) {
+async function bake(it, px, most = 2000) {
   if (it.type === 'erase') return it;
   if (it.type === 'cut') { it.cv = weather(await cutImage(it.id), it); return it; }
-  const size = Math.round(clamp(px * it.k, 260, 2000));
+  const size = Math.round(clamp(px * it.k, 260, most));
   const { canvas, frac } = render(strokesOf(it), { seed: it.seed, size, dry: it.dry, tone: it.tone, thick: it.thick, g: it.g });
   it.cv = canvas; it.s = it.k * frac; it.baked = size;
   return it;
@@ -419,6 +420,7 @@ async function scatter(name) {
 
 /* ---------- the rail and its option card ---------- */
 const ib = (ic, label, fn, on) => { const b = el('button', { className: 'ib' + (on ? ' on' : ''), innerHTML: icon(ic), title: label, onclick: fn }); b.setAttribute('aria-label', label); if (on != null) b.setAttribute('aria-pressed', on); return b; };
+const tb = (ic, text, label, fn) => { const b = el('button', { className: 'tb', innerHTML: icon(ic), title: label, onclick: fn }, el('span', {}, text)); b.setAttribute('aria-label', label); return b; };
 const TOOLS = [['doodles', 'Doodles'], ['draw', 'Draw with chalk'], ['rub', 'Rub out'], ['look', 'Photo look'], ['crop', 'Crop']];
 function range(label, min, max, val, on, cls = '', undoable = true) {
   const i = el('input', { type: 'range', min, max, step: (max - min) / 200, value: val, className: cls }); let start = null;
@@ -493,19 +495,19 @@ async function duplicate(it) { const c = { ...it, x: it.x + .06, y: it.y + .06 }
 function selCard(C) {
   const it = sel, edit = f => () => { mark(); f(); refresh(); };
   C.append(el('div', { className: 'row even' },
-    ...(it.type === 'stroke' ? [] : [ib('redraw', it.type === 'cut' ? 'Wear it differently' : 'Draw it again', async () => { mark(); it.seed = newSeed(); if (it.type === 'cut' && !it.dry) it.dry = .45; await rebake(it); refresh(); })]),
+    ...(it.type === 'stroke' ? [] : [tb('redraw', it.type === 'cut' ? 'Wear' : 'Redraw', it.type === 'cut' ? 'Wear this doodle down differently' : 'Draw a new version of this doodle', async () => { mark(); it.seed = newSeed(); if (it.type === 'cut' && !it.dry) it.dry = .45; await rebake(it); refresh(); })]),
     ib('copy', 'Duplicate', () => duplicate(it)),
     ib('flip', 'Flip', edit(() => it.flip = !it.flip)),
-    ib('rear', 'Send to back', edit(() => items = [it, ...items.filter(i => i !== it)])),
-    ib('front', 'Bring to front', edit(() => items = [...items.filter(i => i !== it), it])),
+    // one button for the order: on top goes behind, anything else comes to the top
+    items.at(-1) === it ? ib('rear', 'Send to back', edit(() => items = [it, ...items.filter(i => i !== it)])) : ib('front', 'Bring to front', edit(() => items = [...items.filter(i => i !== it), it])),
     ib('trash', 'Delete', edit(() => { items = items.filter(i => i !== it); sel = null; }))),
     ...fields(), tone(it.tone, -.5, .5, v => { it.tone = v; rebake(it); }));
 }
 const thumb = (kind, t) => t.cv ??= draw(kind, { seed: t.seed, size: 170, g: 1 / 150, thick: ['wire', 'waves', 'cloud', 'burst', 'sun', 'frame'].includes(kind) ? 1.5 : 1 }).canvas;
 function trayCard(C) {
-  C.append(el('div', { className: 'row' },
-    ...[['doodles', 'fresh', 'New chalk doodles'], ['covers', 'covers', 'Doodles from the covers'], ['scatter', 'scatter', 'Scatter a set'], ['words', 'words', 'Write words']].filter(q => q[0] !== 'covers' || cuts.length).map(([ic, k, n]) => ib(ic, n, () => { shelf = k; panel(); }, shelf === k)),
-    ...(shelf === 'fresh' ? [Object.assign(ib('dice', 'Draw them all again', () => { trayseeds = {}; panel(); }), { className: 'ib end' })] : [])));
+  C.append(el('div', { className: 'seg' }, ...[['fresh', 'Chalk', 'Chalk doodles, drawn new each time'], ['covers', 'Album', 'Doodles from the album artwork'], ['scatter', 'Scenes', 'Scatter a whole set'], ['words', 'Text', 'Write in chalk']].filter(q => q[0] !== 'covers' || cuts.length).map(([k, n, label]) => {
+    const b = el('button', { title: label, onclick: () => { shelf = k; panel(); } }, n); b.setAttribute('aria-label', `${n}: ${label}`); b.setAttribute('aria-pressed', shelf === k); return b;
+  })));
   if (shelf === 'words') {
     const t = el('textarea', { placeholder: 'Write something', maxLength: 60, value: words, autocapitalize: 'characters', oninput: () => words = t.value }); t.setAttribute('aria-label', 'Words to write in chalk');
     const b = ib('check', 'Write it in chalk', async () => { if (!words.trim()) return t.focus(); t.blur(); await add({ type: 'text', text: words.trim(), k: .7, g: speck(.55), thick: 1 }); refresh(); }); b.classList.add('go');
@@ -521,15 +523,16 @@ function trayCard(C) {
     const b = el('button', { title: SHAPES[kind].label, onclick: async () => { const it = newProc(kind, t.seed); delete trayseeds[kind]; await add(it); refresh(); } }, thumb(kind, t)); b.setAttribute('aria-label', SHAPES[kind].label); tray.append(b);
   }
   C.append(tray);
+  if (shelf === 'fresh') C.append(el('div', { className: 'foot' }, tb('redraw', 'Draw new doodles', 'Draw new versions of all the doodles', () => { trayseeds = {}; panel(); hint('New doodles drawn', 1200); $('.foot .tb')?.focus({ preventScroll: true }); })));
 }
-const KNOBS = { bw: ['Black & white', 0, 1], ev: ['Light', -1.5, 1.5], con: ['Contrast', -.6, 1], grain: ['Grain', 0, 1], gsize: ['Grain size', .7, 2.6], fade: ['Fade', 0, 1.3], vig: ['Vignette', 0, 1], warm: ['Warmth', 0, 1] };
+const KNOBS = { bw: ['Black & white', 0, 1], ev: ['Light', -1.5, 1.5], con: ['Contrast', -.6, 1], grain: ['Grain', 0, 1], fade: ['Fade', 0, 1.3], vig: ['Vignette', 0, 1], warm: ['Warmth', 0, 1] };
 function lookCard(C) {
   const same = p => Object.keys(p).every(k => k === 'label' || Math.abs(p[k] - lk[k]) < .001), s = srcRect(), A = aspect(), sq = A > 1 ? [s[0] + s[2] * (1 - 1 / A) / 2, s[1], s[2] / A, s[3]] : [s[0], s[1] + s[3] * (1 - A) / 2, s[2], s[3] * A];
   C.append(el('div', { className: 'looks' }, ...Object.values(PRESETS).map(p => {
     const c = el('canvas', { width: 120, height: 120 }); c.getContext('2d').drawImage(look.render(120, 120, sq, { ...p, gsize: p.gsize * 5, grain: p.grain * .8 }), 0, 0);
     const b = el('button', { title: p.label, onclick: () => { mark(); lk = { ...p }; baseDirty = true; refresh(); } }, c, el('span', {}, p.label)); b.setAttribute('aria-label', 'Look: ' + p.label); b.setAttribute('aria-pressed', same(p)); return b;
   })));
-  if (wide.matches) { C.append(...Object.entries(KNOBS).map(([k, [n, a, b]]) => field(n, a, b, lk[k], v => { lk[k] = v; baseDirty = true; paint(); }, v => Math.round(k === 'gsize' ? v * 100 : v / Math.max(b, -a) * 100)))); return; }
+  if (wide.matches) { C.append(...Object.entries(KNOBS).map(([k, [n, a, b]]) => field(n, a, b, lk[k], v => { lk[k] = v; baseDirty = true; paint(); }, v => Math.round(v / Math.max(b, -a) * 100)))); return; }
   C.append(el('div', { className: 'row' }, ...Object.entries(KNOBS).map(([k, [n]]) => ib(k, n, () => { knob = k; panel(); }, knob === k))));
   const [n, a, b] = KNOBS[knob], out = el('span'), say = () => out.textContent = n;
   say(); C.append(el('div', { className: 'hs' }, range(n, a, b, lk[knob], v => { lk[knob] = v; baseDirty = true; paint(); }), out));
@@ -549,19 +552,22 @@ function hint(t, ms = 2400) { const h = $('#hint'); h.textContent = t; h.classLi
 
 /* ---------- saving ---------- */
 async function exportJpeg() {
-  const s = srcRect(), A = aspect(), nat = Math.max(s[2] * photo.width, s[3] * photo.height), edge = clamp(nat, 1600, EXPORT_EDGE);
-  const W = Math.round(A >= 1 ? edge : edge * A), H = Math.round(W / A);
+  const s = srcRect(), A = aspect(), nat = Math.max(s[2] * photo.width, s[3] * photo.height), edge = Math.max(nat, 1600); // small photos are enlarged so the chalk stays crisp
+  const W = Math.round(A >= 1 ? edge : edge * A), H = Math.round(W / A), most = MAX_AREA > 2e7 ? 4096 : 3000;
   const out = document.createElement('canvas'); out.width = W; out.height = H; const o = out.getContext('2d');
-  o.drawImage(look.render(W, H, s, lk), 0, 0); baseDirty = true;
-  const l = document.createElement('canvas'); l.width = W; l.height = H; const x = l.getContext('2d');
+  for (let y = 0; y < H; y += TILE) for (let x = 0; x < W; x += TILE) { const w = Math.min(TILE, W - x), h = Math.min(TILE, H - y); o.drawImage(look.render(w, h, s, lk, [x / W, y / H, w / W, h / H]), x, y); }
+  baseDirty = true;
+  // chalk goes straight onto the picture; only rubbing out needs a layer of its own
+  const l = items.some(i => i.type === 'erase') ? document.createElement('canvas') : null; if (l) { l.width = W; l.height = H; }
+  const x = l ? l.getContext('2d') : o;
   for (const it of items) {
     if (it.type === 'erase' || it.type === 'cut') { drawItem(x, it, W, 0, 0); continue; }
-    const big = await bake({ ...it }, W); drawItem(x, { ...big, s: it.s }, W, 0, 0); big.cv.width = 0;
+    const big = await bake({ ...it }, W, most); drawItem(x, { ...big, s: it.s }, W, 0, 0); big.cv.width = 0;
   }
-  o.drawImage(l, 0, 0); l.width = 0;
-  const b = await new Promise(r => out.toBlob(r, 'image/jpeg', .93)); out.width = 0; paint();
+  if (l) { o.drawImage(l, 0, 0); l.width = 0; }
+  const b = await new Promise(r => out.toBlob(r, 'image/jpeg', .95)); out.width = 0; paint();
   if (!b) throw new Error('empty export');
-  return b;
+  return { blob: b, W, H };
 }
 let file = null;
 const canShare = () => !mouse.matches && !!navigator.canShare?.({ files: [file] }); // a computer just downloads it
@@ -569,11 +575,11 @@ async function save() {
   const b = $('#save'); b.disabled = true; b.classList.add('busy');
   await new Promise(r => setTimeout(r, 30));
   try {
-    const blob = await exportJpeg(); file = new File([blob], `ego-death-${Date.now().toString(36)}.jpg`, { type: 'image/jpeg' });
+    const { blob, W, H } = await exportJpeg(); file = new File([blob], `ego-death-${Date.now().toString(36)}.jpg`, { type: 'image/jpeg' });
     const can = canShare(), d = $('#out'), im = $('img', d);
     if (im.src) URL.revokeObjectURL(im.src);
     im.src = URL.createObjectURL(blob); $('#share').textContent = can ? 'Save or share' : 'Download';
-    $('#outmsg').textContent = can ? 'Choose “Save Image” to put it in Photos.' : 'Full-size JPEG, ready to download.';
+    $('#outmsg').textContent = `${W} × ${H} pixels. ` + (can ? 'Choose “Save Image” to put it in Photos.' : 'Ready to download.');
     d.showModal();
   } catch (e) { console.error(e); hint('Could not make the picture. Try again.'); }
   b.disabled = false; b.classList.remove('busy');
@@ -596,11 +602,12 @@ document.addEventListener('visibilitychange', () => { if (document.hidden && pho
 
 /* ---------- opening ---------- */
 function shrink(img, w, h) {
-  const k = Math.min(1, MAX_PHOTO / Math.max(w, h)), c = document.createElement('canvas'); c.width = Math.round(w * k); c.height = Math.round(h * k);
+  const k = Math.min(1, MAX_EDGE / Math.max(w, h), Math.sqrt(MAX_AREA / (w * h))), c = document.createElement('canvas'); c.width = Math.floor(w * k); c.height = Math.floor(h * k);
   const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.imageSmoothingQuality = 'high'; x.drawImage(img, 0, 0, c.width, c.height); return c;
 }
 const decode = blob => new Promise((ok, no) => { const u = URL.createObjectURL(blob), i = new Image(); i.onload = () => { ok(shrink(i, i.naturalWidth, i.naturalHeight)); URL.revokeObjectURL(u); }; i.onerror = () => { URL.revokeObjectURL(u); no(new Error('decode')); }; i.src = u; });
 async function open(canvas, doc) {
+  if (photo && photo !== canvas) photo.width = 0; // free the last photo before the next one
   photo = canvas; items = []; sel = null; past = []; future = []; tab = 'doodles'; open_ = true; Object.assign(view, { z: 1, x: 0, y: 0, a: 0 });
   lk = { ...PRESETS.cover, ...doc?.lk }; crop = { r: 0, z: 1, x: .5, y: .5, ...doc?.crop };
   look ??= new Look(); look.onrestore = () => { baseDirty = true; paint(); }; look.setPhoto(photo);
@@ -610,8 +617,8 @@ async function open(canvas, doc) {
 }
 async function start(blob) {
   const c = await decode(blob); photoBlob = blob; await open(c);
-  // keep a resized copy, not the original, so storage stays small
-  c.toBlob(b => b && kv('readwrite', s => s.put(b, 'photo')).catch(() => {}), 'image/jpeg', .92);
+  // keep the file itself, so continuing later loses no quality
+  kv('readwrite', s => s.put(blob, 'photo')).catch(() => {});
   hint((mouse.matches ? 'Click' : 'Tap') + ' a doodle to put it on the photo', 3200);
 }
 $('#file').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) openFile(f); };
@@ -684,4 +691,4 @@ function renderFull(strokes, seed, size) {
 intro(); checkResume();
 // cut-out doodles are optional: without them their tab is simply not shown
 fetch('doodles/manifest.json').then(r => r.ok ? r.json() : []).catch(() => []).then(j => { cuts = j; if (photo && tab === 'doodles') panel(); });
-fetch('version.json').then(r => r.ok ? r.json() : null).then(v => { if (v?.sha) $('#ver').textContent = 'Version ' + v.sha.slice(0, 7); }).catch(() => {});
+
