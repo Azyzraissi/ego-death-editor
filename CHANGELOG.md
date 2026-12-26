@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.3
+
+- Fourteen new chalk doodles: moon, bolt, flower, crystal, rosette, flame, underline, loops, ticks, speed lines, echo arcs, stitches, curly arrow and cross-out. Their structure changes each time, not only the hand.
+- Shapes on the top row of the tray, accent lines below
+- Glass controls: a pill that slides to your choice, sliders that turn into a lens while held, and buttons that light up under your finger
+
 ## 1.2
 
 - Pictures keep their full size. iPhone and iPad browsers stop at 16.7 megapixels, so larger photos are reduced to that there.

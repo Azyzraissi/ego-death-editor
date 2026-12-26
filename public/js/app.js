@@ -418,14 +418,36 @@ async function scatter(name) {
   sel = null; refresh();
 }
 
+/* ---------- glass: a pill that slides to the chosen button, and light under the finger ---------- */
+const pills = {}, spring = 'cubic-bezier(.3, 1.35, .5, 1)';
+// the card is rebuilt on every change, so each pill element is kept and moved on from where it was
+function pill(box, key) {
+  const on = $('[aria-pressed=true]', box); if (!on) return;
+  const p = pills[key] ??= el('i', { className: 'pill' }), to = [on.offsetLeft, on.offsetTop, on.offsetWidth, on.offsetHeight], was = p.at;
+  box.prepend(p); p.at = to; ['left', 'top', 'width', 'height'].forEach((k, i) => p.style[k] = to[i] + 'px');
+  if (!was || calm.matches || Date.now() - p.seen > 60e3 || (was[0] === to[0] && was[1] === to[1])) { p.seen = Date.now(); return; }
+  p.seen = Date.now(); const dx = was[0] - to[0], dy = was[1] - to[1], far = Math.abs(dx) > Math.abs(dy) ? '1.12 .92' : '.92 1.12';
+  p.animate([{ translate: `${dx}px ${dy}px`, easing: spring }, { translate: '0 0' }], 420);
+  p.animate([{ scale: 1 }, { scale: far, offset: .3 }, { scale: 1 }], 420);
+}
+const slidePills = () => { pill($('#tools'), 'tools'); for (const b of document.querySelectorAll('#card .seg, #card .row, #card .ratios')) pill(b, b.className + tab); };
+let held = null;
+const letGo = () => { held?.classList.remove('held'); held = null; };
+const shine = e => { const r = held.getBoundingClientRect(); held.style.setProperty('--px', e.clientX - r.left + 'px'); held.style.setProperty('--py', e.clientY - r.top + 'px'); };
+document.addEventListener('pointerdown', e => { letGo(); held = e.target.closest?.('button:not(:disabled), .cta, .vs, input[type=range]') ?? null; if (held) { shine(e); held.classList.add('held'); } }, true);
+document.addEventListener('pointermove', e => { if (held) shine(e); }, true);
+for (const t of ['pointerup', 'pointercancel', 'touchend', 'touchcancel', 'blur']) addEventListener(t, letGo, true);
+
 /* ---------- the rail and its option card ---------- */
 const ib = (ic, label, fn, on) => { const b = el('button', { className: 'ib' + (on ? ' on' : ''), innerHTML: icon(ic), title: label, onclick: fn }); b.setAttribute('aria-label', label); if (on != null) b.setAttribute('aria-pressed', on); return b; };
 const tb = (ic, text, label, fn) => { const b = el('button', { className: 'tb', innerHTML: icon(ic), title: label, onclick: fn }, el('span', {}, text)); b.setAttribute('aria-label', label); return b; };
 const TOOLS = [['doodles', 'Doodles'], ['draw', 'Draw with chalk'], ['rub', 'Rub out'], ['look', 'Photo look'], ['crop', 'Crop']];
 function range(label, min, max, val, on, cls = '', undoable = true) {
   const i = el('input', { type: 'range', min, max, step: (max - min) / 200, value: val, className: cls }); let start = null;
-  i.setAttribute('aria-label', label);
-  i.addEventListener('input', () => { if (undoable) start ??= snap(); on(+i.value); });
+  // the filled part of the track runs from zero to the thumb, on whichever side of zero it is
+  const fill = () => { const q = v => (clamp(v, min, max) - min) / (max - min), v = q(+i.value), z = q(0); i.style.setProperty('--a', Math.min(v, z)); i.style.setProperty('--b', Math.max(v, z)); i.classList.toggle('below', v < z); i.classList.toggle('full', z === 0); };
+  i.setAttribute('aria-label', label); fill();
+  i.addEventListener('input', () => { if (undoable) start ??= snap(); fill(); on(+i.value); });
   i.addEventListener('change', () => { if (start) commit(start); start = null; });
   return i;
 }
@@ -487,7 +509,7 @@ function panel() {
   if (tab === 'doodles' && sel) selCard(C);
   else if (open_) ({ doodles: trayCard, draw: drawCard, rub: C => C.append(...fields()), look: lookCard, crop: cropCard })[tab](C);
   if (same) C.querySelectorAll('.tray,.row,.looks').forEach((n, i) => n.scrollLeft = keep[i] || 0);
-  C.dataset.of = tab + shelf + !!sel; cursor(); paint();
+  C.dataset.of = tab + shelf + !!sel; slidePills(); cursor(); paint();
 }
 const tone = (val, a, b, on, u) => wide.matches ? field('Colour', a, b, val, on, null, 'tone', u) : el('div', { className: 'hs plain' }, range('Chalk colour, amber to lemon', a, b, val, on, 'tone', u));
 function drawCard(C) { C.append(...fields(), tone(brush.tone, .05, 1, v => brush.tone = v, false)); }
@@ -503,7 +525,16 @@ function selCard(C) {
     ib('trash', 'Delete', edit(() => { items = items.filter(i => i !== it); sel = null; }))),
     ...fields(), tone(it.tone, -.5, .5, v => { it.tone = v; rebake(it); }));
 }
-const thumb = (kind, t) => t.cv ??= draw(kind, { seed: t.seed, size: 170, g: 1 / 150, thick: ['wire', 'waves', 'cloud', 'burst', 'sun', 'frame'].includes(kind) ? 1.5 : 1 }).canvas;
+const thumb = (kind, t) => t.cv ??= draw(kind, { seed: t.seed, size: 170, g: 1 / 150, thick: ['wire', 'waves', 'cloud', 'burst', 'sun', 'frame', 'rosette', 'loops', 'speed', 'stitch'].includes(kind) ? 1.5 : 1 }).canvas;
+// missing thumbnails are drawn a few per frame, starting with the columns in view, so the tray never freezes
+async function drawLate(list) {
+  const col = b => [...b.parentNode.children].filter(q => q.className === b.className).indexOf(b), todo = list.map(q => [col(q[0]), ...q]).sort((a, b) => a[0] - b[0]); let t0 = performance.now();
+  for (const [, b, kind, t] of todo) {
+    if (performance.now() - t0 > 12) { await new Promise(requestAnimationFrame); t0 = performance.now(); }
+    if (!b.isConnected) return;
+    b.append(thumb(kind, t));
+  }
+}
 function trayCard(C) {
   C.append(el('div', { className: 'seg' }, ...[['fresh', 'Chalk', 'Chalk doodles, drawn new each time'], ['covers', 'Album', 'Doodles from the album artwork'], ['scatter', 'Scenes', 'Scatter a whole set'], ['words', 'Text', 'Write in chalk']].filter(q => q[0] !== 'covers' || cuts.length).map(([k, n, label]) => {
     const b = el('button', { title: label, onclick: () => { shelf = k; panel(); } }, n); b.setAttribute('aria-label', `${n}: ${label}`); b.setAttribute('aria-pressed', shelf === k); return b;
@@ -513,16 +544,17 @@ function trayCard(C) {
     const b = ib('check', 'Write it in chalk', async () => { if (!words.trim()) return t.focus(); t.blur(); await add({ type: 'text', text: words.trim(), k: .7, g: speck(.55), thick: 1 }); refresh(); }); b.classList.add('go');
     C.append(el('div', { className: 'write' }, t, b)); return;
   }
-  const tray = el('div', { className: 'tray' });
+  const tray = el('div', { className: 'tray' }), late = [];
   if (shelf === 'scatter') {
     tray.classList.add('sets');
     for (const [n, kind] of [['Night sky', 'planet'], ['Rain', 'drop'], ['Love', 'fullheart'], ['Daydream', 'cloud']]) { const b = el('button', { title: n, onclick: () => scatter(n) }, thumb(kind, { seed: 11 })); b.setAttribute('aria-label', 'Scatter: ' + n); tray.append(b); }
   } else if (shelf === 'covers') for (const m of cuts) tray.append(el('button', { title: m.label, onclick: async () => { await add({ type: 'cut', id: m.id, s: m.size, g: 1 / 420 }); refresh(); } }, el('img', { src: `doodles/${m.id}.t.webp`, alt: m.label, loading: 'lazy' })));
-  else for (const kind in SHAPES) {
+  else for (const kind of Object.keys(SHAPES).sort((a, b) => (SHAPES[a].group === 'line') - (SHAPES[b].group === 'line'))) { // shapes on the top row, lines below
+    tray.classList.add('two');
     const t = trayseeds[kind] ??= { seed: newSeed() };
-    const b = el('button', { title: SHAPES[kind].label, onclick: async () => { const it = newProc(kind, t.seed); delete trayseeds[kind]; await add(it); refresh(); } }, thumb(kind, t)); b.setAttribute('aria-label', SHAPES[kind].label); tray.append(b);
+    const b = el('button', { title: SHAPES[kind].label, onclick: async () => { const it = newProc(kind, t.seed); delete trayseeds[kind]; await add(it); refresh(); } }); if (t.cv) b.append(t.cv); else late.push([b, kind, t]); b.setAttribute('aria-label', SHAPES[kind].label); if (SHAPES[kind].group === 'line') b.className = 'line'; tray.append(b);
   }
-  C.append(tray);
+  C.append(tray); drawLate(late);
   if (shelf === 'fresh') C.append(el('div', { className: 'foot' }, tb('redraw', 'Draw new doodles', 'Draw new versions of all the doodles', () => { trayseeds = {}; panel(); hint('New doodles drawn', 1200); $('.foot .tb')?.focus({ preventScroll: true }); })));
 }
 const KNOBS = { bw: ['Black & white', 0, 1], ev: ['Light', -1.5, 1.5], con: ['Contrast', -.6, 1], grain: ['Grain', 0, 1], fade: ['Fade', 0, 1.3], vig: ['Vignette', 0, 1], warm: ['Warmth', 0, 1] };
@@ -672,7 +704,7 @@ addEventListener('keydown', e => {
 addEventListener('keyup', e => { if (e.key === ' ') { space = false; cursor(); } });
 addEventListener('blur', () => { space = false; });
 wide.addEventListener('change', () => { if (photo) { panel(); resize(); } });
-new ResizeObserver(resize).observe($('#stage'));
+new ResizeObserver(() => { resize(); if (photo) slidePills(); }).observe($('#stage'));
 
 /* ---------- start screen, drawn with the same chalk ---------- */
 function put(c, src) { c.width = src.width; c.height = src.height; c.getContext('2d').drawImage(src, 0, 0); }
