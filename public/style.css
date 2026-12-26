@@ -31,7 +31,7 @@ cite { color: var(--paper); font-style: normal; }
 #start summary { min-height: 40px; display: grid; place-items: center; font-size: 14px; cursor: pointer; list-style: none; color: var(--paper); text-decoration: underline; text-decoration-color: #ffffff50; text-underline-offset: 4px; }
 #start summary::-webkit-details-marker { display: none; }
 #start nav { display: flex; justify-content: center; gap: 8px; font-size: 14px; }
-#start nav a { padding: 11px 10px; color: var(--paper); text-decoration: underline; text-decoration-color: #ffffff50; text-underline-offset: 4px; }
+#start nav a { padding: 13px 10px; color: var(--paper); text-decoration: underline; text-decoration-color: #ffffff50; text-underline-offset: 4px; }
 #start nav a:hover { text-decoration-color: currentColor; }
 
 /* editor: the photo owns the screen, tools float over it */
