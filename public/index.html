@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Ego Death Style</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="description" content="An unofficial tribute to Hayley Williams’ Ego Death at a Bachelorette Party: grainy black and white and yellow chalk, for your own photos.">
+<meta name="theme-color" content="#1c1c1e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="Ego Death">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="style.css">
+<script type="module" src="js/app.js"></script>
+</head>
+<body data-screen="start">
+
+<main id="start">
+  <canvas id="sun" aria-hidden="true"></canvas>
+  <h1><span class="sr">Ego Death Style</span><canvas id="word" aria-hidden="true"></canvas></h1>
+  <p>A tribute to Hayley Williams’ <cite>Ego Death at a Bachelorette Party</cite>, for your own photos.</p>
+  <label class="cta" id="pick"><span>Pick a photo</span>
+    <input type="file" accept="image/*" id="file"></label>
+  <div class="alt">
+    <button id="resume" hidden>Continue last edit</button>
+    <button id="blank">Start on black</button>
+  </div>
+  <p class="desk">You can also drop a photo onto this page.</p>
+  <footer>
+    <p>Credit to Hayley Williams, her label Post Atlantic, and Luum Studio, who designed the album. Thank you, Hayley, for being awesome.</p>
+    <p>An unofficial, open source fan project. <a href="https://github.com/Azyzraissi/ego-death-editor">See the code</a></p>
+    <nav aria-label="Azyz online"><a href="https://www.threads.net/@azyz.dev">Threads</a><a href="https://www.instagram.com/azyz.dev">Instagram</a><a href="https://github.com/Azyzraissi">GitHub</a></nav>
+    <small>Photos stay on your device. <span id="ver"></span></small>
+  </footer>
+</main>
+
+<div id="editor" hidden>
+  <div id="stage"><canvas id="view"></canvas></div>
+  <header>
+    <button class="ib" id="close" aria-label="Back to start"></button>
+    <button class="ib" id="swap" aria-label="Move the tools to the other side"></button>
+    <button id="level" hidden aria-label="Straighten and fit the view"><i></i><span></span></button>
+    <button class="ib go" id="save" aria-label="Save picture"></button>
+  </header>
+  <nav id="rail" aria-label="Tools">
+    <div id="tools"></div>
+    <div id="sliders"></div>
+    <div id="hist"><button class="ib" id="undo" aria-label="Undo"></button><button class="ib" id="redo" aria-label="Redo"></button></div>
+  </nav>
+  <section id="card" aria-label="Options"></section>
+  <div id="zoom" role="group" aria-label="Zoom"><button class="ib" id="zout" aria-label="Zoom out" title="Zoom out (−)"></button><button id="zfit" title="Fit the picture (0)">100%</button><button class="ib" id="zin" aria-label="Zoom in" title="Zoom in (+)"></button></div>
+  <div id="ring" hidden></div>
+  <div id="bubble" hidden></div>
+  <p id="hint" role="status"></p>
+</div>
+
+<dialog id="out">
+  <img alt="Your finished picture">
+  <p id="outmsg"></p>
+  <div><button id="outclose">Keep editing</button><button id="share" class="go">Save to Photos</button></div>
+</dialog>
+</body>
+</html>
