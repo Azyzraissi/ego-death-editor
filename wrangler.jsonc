@@ -1,7 +1,7 @@
 {
   // The photo editor (public/) on ego.azyz.dev: static files only, deployed with `npx wrangler deploy`.
   // azyz.dev belongs to another Worker, azyz-dev (repo Azyzraissi/azyz.dev). Do not add it back here.
-  "name": "ego-death-style",
+  "name": "ego-death-editor",
   "compatibility_date": "2026-12-01",
   "build": { "command": "node tools/version.mjs" },
   "assets": { "directory": "./public" },
