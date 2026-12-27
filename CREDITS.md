@@ -13,6 +13,10 @@ The doodles in `public/doodles/` and the app icon were cut from the album's and 
 
 Source: [Discogs](https://www.discogs.com/release/37340916-Hayley-Williams-Ego-Death-At-A-Bachelorette-Party). If you know who drew the doodles or designed the singles' covers, please open an issue so they can be credited.
 
+## Inspiration
+
+The stage doodles added in 1.3 (ribbons around the body, rays, halos, wings, horns and jagged lines) were inspired by the fan art of **@rotteniguess**, who draws over concert photos. Thank you! The doodles here are new drawings made in code; none of their artwork is copied or included.
+
 ## Interface
 
 The glass controls are inspired by [Glisse](https://glisse.kelvinzhang.com) by Kelvin Zhang, a Liquid Glass library for React. They are written from scratch here and share no code with it.

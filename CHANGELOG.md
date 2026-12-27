@@ -3,6 +3,8 @@
 ## 1.3
 
 - Fourteen new chalk doodles: moon, bolt, flower, crystal, rosette, flame, underline, loops, ticks, speed lines, echo arcs, stitches, curly arrow and cross-out. Their structure changes each time, not only the hand.
+- Eighteen more for concerts and parties: twinkle, open star, heart in a heart, wing, horns, balloon, party hat, candle, gift, heart padlock, ribbon around the body, contour lines, jagged line, shout lines, ray ring, glowing halo, devil tail and streamer. The newest doodles come first.
+- Two new scenes: Party and On stage
 - Shapes on the top row of the tray, accent lines below
 - Glass controls: a pill that slides to your choice, sliders that turn into a lens while held, and buttons that light up under your finger
 

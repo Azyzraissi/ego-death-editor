@@ -389,6 +389,8 @@ const SETS = {
   Rain: r => [['drop', 11], ['dot', 14]],
   Love: r => [['heart', 5], ['fullheart', 4], ['sparkle', 5], ['dot', 8]],
   Daydream: r => [['cloud', 2], ['planet', 1], ['star', 4], ['sparkle', 4], ['dot', 7]],
+  Party: r => [['balloon', 3], ['gift', 1], ['candle', 1], ['streamer', 4], ['twinkle', 3], ['dot', 10]],
+  'On stage': r => [['twinkle', 5], ['openstar', 4], ['hearts', 2], ['jag', 3], ['dot', 6]],
 };
 function busyMap() {
   const n = 28, m = Math.round(n / aspect()), c = document.createElement('canvas'); c.width = n * 4; c.height = m * 4;
@@ -547,7 +549,7 @@ function trayCard(C) {
   const tray = el('div', { className: 'tray' }), late = [];
   if (shelf === 'scatter') {
     tray.classList.add('sets');
-    for (const [n, kind] of [['Night sky', 'planet'], ['Rain', 'drop'], ['Love', 'fullheart'], ['Daydream', 'cloud']]) { const b = el('button', { title: n, onclick: () => scatter(n) }, thumb(kind, { seed: 11 })); b.setAttribute('aria-label', 'Scatter: ' + n); tray.append(b); }
+    for (const [n, kind] of [['Night sky', 'planet'], ['Rain', 'drop'], ['Love', 'fullheart'], ['Daydream', 'cloud'], ['Party', 'balloon'], ['On stage', 'twinkle']]) { const b = el('button', { title: n, onclick: () => scatter(n) }, thumb(kind, { seed: 11 })); b.setAttribute('aria-label', 'Scatter: ' + n); tray.append(b); }
   } else if (shelf === 'covers') for (const m of cuts) tray.append(el('button', { title: m.label, onclick: async () => { await add({ type: 'cut', id: m.id, s: m.size, g: 1 / 420 }); refresh(); } }, el('img', { src: `doodles/${m.id}.t.webp`, alt: m.label, loading: 'lazy' })));
   else for (const kind of Object.keys(SHAPES).sort((a, b) => (SHAPES[a].group === 'line') - (SHAPES[b].group === 'line'))) { // shapes on the top row, lines below
     tray.classList.add('two');

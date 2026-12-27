@@ -121,8 +121,8 @@ header > * { pointer-events: auto; }
 .tray.two button { grid-row: 1; }
 .tray.two .line { grid-row: 2; }
 .tray button { display: grid; place-items: center; min-height: 0; min-width: 0; border-radius: 18px; padding: 7px; }
-.tray.sets { grid-template-rows: 92px; grid-auto-flow: row; grid-template-columns: repeat(4, 1fr); }
-.tray.sets button { background: #0005; padding: 12px; }
+.tray.sets { grid-template-rows: none; grid-auto-rows: 62px; grid-auto-flow: row; grid-template-columns: repeat(3, 1fr); }
+.tray.sets button { background: #0005; padding: 8px; }
 .tray img, .tray canvas { max-width: 100%; max-height: 100%; min-height: 0; object-fit: contain; }
 .looks { display: flex; gap: 8px; padding: 4px 10px 6px; overflow-x: auto; scrollbar-width: none; }
 .looks::-webkit-scrollbar { display: none; }
