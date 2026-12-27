@@ -6,7 +6,7 @@ A photo editor for grainy black and white pictures with yellow chalk drawn on to
 
 - Chalk doodles drawn by code, so no two are the same, and 47 taken from the album's artwork
 - Freehand chalk, chalk lettering, and an eraser to tuck chalk behind someone
-- Black and white, contrast, grain, fade, vignette and warmth
+- Ten filters, five kinds of film grain, print borders, and light, contrast, fade, vignette and warmth
 - Made for phones first, with mouse, trackpad and keyboard support on a computer
 - Photos keep their full size and never leave your device
 
@@ -23,7 +23,7 @@ Then open http://localhost:8787. Any static host can serve the `public` folder.
 | File | What it does |
 |---|---|
 | `public/js/chalk.js` | The chalk: pressure, bristles, running dry, paper speckle |
-| `public/js/shapes.js` | The doodles and the alphabet. Add an entry to `SHAPES` and it shows up in the editor |
+| `public/js/shapes.js` | The doodles and the alphabet. Add an entry to `SHAPES` and its name to a collection in `COLLECTIONS` |
 | `public/js/look.js` | The photo treatment, in WebGL 2 |
 | `public/js/app.js` | The editor |
 | `public/js/icons.js` | The interface icons |

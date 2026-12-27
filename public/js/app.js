@@ -1,6 +1,6 @@
 import { rng, newSeed, stroke, makeBuf, weather } from './chalk.js';
-import { SHAPES, render, draw, lettering } from './shapes.js';
-import { Look, PRESETS } from './look.js';
+import { SHAPES, COLLECTIONS, render, draw, lettering } from './shapes.js';
+import { Look, BASE, PRESETS, GRAINS, BORDERS, withFilter, withGrain } from './look.js';
 import { icon } from './icons.js';
 
 const $ = (s, r = document) => r.querySelector(s);
@@ -11,7 +11,8 @@ const MAX_AREA = matchMedia('(pointer: coarse)').matches ? 4096 * 4096 : 50e6, M
 
 let look, cuts = [];
 let photo = null, photoBlob = null;
-let items = [], sel = null, tab = 'doodles', shelf = 'fresh', open_ = true, knob = 'grain';
+let items = [], sel = null, tab = 'doodles', shelf = 'fresh', open_ = true, knob = 'ev', page = 'filter';
+const shown = { fresh: 'new', covers: 'sky' }; // the open collection on each tab
 let lk = { ...PRESETS.cover }, crop = { r: 0, z: 1, x: .5, y: .5 };
 let brush = { w: .022, ink: .6, tone: .5 };
 let past = [], future = [];
@@ -432,7 +433,7 @@ function pill(box, key) {
   p.animate([{ translate: `${dx}px ${dy}px`, easing: spring }, { translate: '0 0' }], 420);
   p.animate([{ scale: 1 }, { scale: far, offset: .3 }, { scale: 1 }], 420);
 }
-const slidePills = () => { pill($('#tools'), 'tools'); for (const b of document.querySelectorAll('#card .seg, #card .row, #card .ratios')) pill(b, b.className + tab); };
+const slidePills = () => { pill($('#tools'), 'tools'); for (const b of document.querySelectorAll('#card .seg, #card .row, #card .chips, #card .ratios')) pill(b, b.className + tab); };
 let held = null;
 const letGo = () => { held?.classList.remove('held'); held = null; };
 const shine = e => { const r = held.getBoundingClientRect(); held.style.setProperty('--px', e.clientX - r.left + 'px'); held.style.setProperty('--py', e.clientY - r.top + 'px'); };
@@ -506,12 +507,15 @@ function pick(t) {
 }
 let trayseeds = {}, words = '';
 function panel() {
-  const C = $('#card'), keep = [...C.querySelectorAll('.tray,.row,.looks')].map(n => n.scrollLeft), same = C.dataset.of === tab + shelf + !!sel;
+  const C = $('#card'), now = tab + shelf + shown[shelf] + page + !!sel, keep = C.dataset.of === now && $('.tray', C)?.scrollLeft, chips = $('.chips', C)?.scrollLeft, focus = C.contains(document.activeElement) && document.activeElement.getAttribute('aria-label');
   C.replaceChildren(); rail(); if (wide.matches) { open_ = true; C.append(el('h2', {}, tab === 'doodles' && sel ? 'Doodle' : TOOLS.find(q => q[0] === tab)[1])); }
   if (tab === 'doodles' && sel) selCard(C);
   else if (open_) ({ doodles: trayCard, draw: drawCard, rub: C => C.append(...fields()), look: lookCard, crop: cropCard })[tab](C);
-  if (same) C.querySelectorAll('.tray,.row,.looks').forEach((n, i) => n.scrollLeft = keep[i] || 0);
-  C.dataset.of = tab + shelf + !!sel; slidePills(); cursor(); paint();
+  if (keep) { const t = $('.tray', C); if (t) t.scrollLeft = keep; }
+  const row = $('.chips', C), on = row && $('[aria-pressed=true]', row);
+  if (on) { row.scrollLeft = chips || 0; const over = on.offsetLeft + on.offsetWidth + 44 - row.scrollLeft - row.clientWidth, under = row.scrollLeft - on.offsetLeft + 44; if (over > 0) row.scrollLeft += over; else if (under > 0) row.scrollLeft -= under; }
+  if (focus) [...C.querySelectorAll('[aria-label]')].find(n => n.getAttribute('aria-label') === focus)?.focus({ preventScroll: true });
+  C.dataset.of = now; slidePills(); cursor(); paint();
 }
 const tone = (val, a, b, on, u) => wide.matches ? field('Colour', a, b, val, on, null, 'tone', u) : el('div', { className: 'hs plain' }, range('Chalk colour, amber to lemon', a, b, val, on, 'tone', u));
 function drawCard(C) { C.append(...fields(), tone(brush.tone, .05, 1, v => brush.tone = v, false)); }
@@ -528,48 +532,78 @@ function selCard(C) {
     ...fields(), tone(it.tone, -.5, .5, v => { it.tone = v; rebake(it); }));
 }
 const thumb = (kind, t) => t.cv ??= draw(kind, { seed: t.seed, size: 170, g: 1 / 150, thick: ['wire', 'waves', 'cloud', 'burst', 'sun', 'frame', 'rosette', 'loops', 'speed', 'stitch'].includes(kind) ? 1.5 : 1 }).canvas;
-// missing thumbnails are drawn a few per frame, starting with the columns in view, so the tray never freezes
+// missing thumbnails are drawn a few per frame, so the tray never freezes
 async function drawLate(list) {
-  const col = b => [...b.parentNode.children].filter(q => q.className === b.className).indexOf(b), todo = list.map(q => [col(q[0]), ...q]).sort((a, b) => a[0] - b[0]); let t0 = performance.now();
-  for (const [, b, kind, t] of todo) {
+  let t0 = performance.now();
+  for (const [b, kind, t] of list) {
     if (performance.now() - t0 > 12) { await new Promise(requestAnimationFrame); t0 = performance.now(); }
     if (!b.isConnected) return;
     b.append(thumb(kind, t));
   }
 }
+// a row of tabs; `now` is the open one
+const tabs = (cls, list, now, open) => el('div', { className: cls }, ...list.map(([k, n, label]) => { const b = el('button', { title: label ?? n, onclick: () => { open(k); panel(); } }, n); b.setAttribute('aria-label', label ? `${n}: ${label}` : n); b.setAttribute('aria-pressed', k === now); return b; }));
 function trayCard(C) {
-  C.append(el('div', { className: 'seg' }, ...[['fresh', 'Chalk', 'Chalk doodles, drawn new each time'], ['covers', 'Album', 'Doodles from the album artwork'], ['scatter', 'Scenes', 'Scatter a whole set'], ['words', 'Text', 'Write in chalk']].filter(q => q[0] !== 'covers' || cuts.length).map(([k, n, label]) => {
-    const b = el('button', { title: label, onclick: () => { shelf = k; panel(); } }, n); b.setAttribute('aria-label', `${n}: ${label}`); b.setAttribute('aria-pressed', shelf === k); return b;
-  })));
+  C.append(tabs('seg', [['fresh', 'Chalk', 'Chalk doodles, drawn new each time'], ['covers', 'Album', 'Doodles from the album artwork'], ['scatter', 'Scenes', 'Scatter a whole set'], ['words', 'Text', 'Write in chalk']].filter(q => q[0] !== 'covers' || cuts.length), shelf, k => shelf = k));
   if (shelf === 'words') {
     const t = el('textarea', { placeholder: 'Write something', maxLength: 60, value: words, autocapitalize: 'characters', oninput: () => words = t.value }); t.setAttribute('aria-label', 'Words to write in chalk');
     const b = ib('check', 'Write it in chalk', async () => { if (!words.trim()) return t.focus(); t.blur(); await add({ type: 'text', text: words.trim(), k: .7, g: speck(.55), thick: 1 }); refresh(); }); b.classList.add('go');
     C.append(el('div', { className: 'write' }, t, b)); return;
   }
-  const tray = el('div', { className: 'tray' }), late = [];
+  const tray = el('div', { className: 'tray' }), late = [], group = COLLECTIONS.find(q => q.id === shown[shelf]);
+  if (group) C.append(tabs('chips', COLLECTIONS.filter(q => shelf === 'fresh' || q.album).map(q => [q.id, q.label]), group.id, k => shown[shelf] = k));
   if (shelf === 'scatter') {
     tray.classList.add('sets');
-    for (const [n, kind] of [['Night sky', 'planet'], ['Rain', 'drop'], ['Love', 'fullheart'], ['Daydream', 'cloud'], ['Party', 'balloon'], ['On stage', 'twinkle']]) { const b = el('button', { title: n, onclick: () => scatter(n) }, thumb(kind, { seed: 11 })); b.setAttribute('aria-label', 'Scatter: ' + n); tray.append(b); }
-  } else if (shelf === 'covers') for (const m of cuts) tray.append(el('button', { title: m.label, onclick: async () => { await add({ type: 'cut', id: m.id, s: m.size, g: 1 / 420 }); refresh(); } }, el('img', { src: `doodles/${m.id}.t.webp`, alt: m.label, loading: 'lazy' })));
-  else for (const kind of Object.keys(SHAPES).sort((a, b) => (SHAPES[a].group === 'line') - (SHAPES[b].group === 'line'))) { // shapes on the top row, lines below
-    tray.classList.add('two');
+    for (const [n, kind] of [['Night sky', 'planet'], ['Rain', 'drop'], ['Love', 'fullheart'], ['Daydream', 'cloud'], ['Party', 'balloon'], ['On stage', 'twinkle']]) { const b = el('button', { title: n, onclick: () => scatter(n) }, thumb(kind, { seed: 11 }), el('span', {}, n)); b.setAttribute('aria-label', 'Scatter: ' + n); tray.append(b); }
+  } else if (shelf === 'covers') for (const m of group.album.map(id => cuts.find(q => q.id === id)).filter(Boolean)) tray.append(el('button', { title: m.label, onclick: async () => { await add({ type: 'cut', id: m.id, s: m.size, g: 1 / 420 }); refresh(); } }, el('img', { src: `doodles/${m.id}.t.webp`, alt: m.label, loading: 'lazy' })));
+  else for (const kind of group.kinds) {
     const t = trayseeds[kind] ??= { seed: newSeed() };
-    const b = el('button', { title: SHAPES[kind].label, onclick: async () => { const it = newProc(kind, t.seed); delete trayseeds[kind]; await add(it); refresh(); } }); if (t.cv) b.append(t.cv); else late.push([b, kind, t]); b.setAttribute('aria-label', SHAPES[kind].label); if (SHAPES[kind].group === 'line') b.className = 'line'; tray.append(b);
+    const b = el('button', { title: SHAPES[kind].label, onclick: async () => { const it = newProc(kind, t.seed); delete trayseeds[kind]; await add(it); refresh(); } }); if (t.cv) b.append(t.cv); else late.push([b, kind, t]); b.setAttribute('aria-label', SHAPES[kind].label); tray.append(b);
   }
+  if (tray.children.length > 10) tray.classList.add('many'); // ten fit without scrolling; more show half of the next one
   C.append(tray); drawLate(late);
   if (shelf === 'fresh') C.append(el('div', { className: 'foot' }, tb('redraw', 'Draw new doodles', 'Draw new versions of all the doodles', () => { trayseeds = {}; panel(); hint('New doodles drawn', 1200); $('.foot .tb')?.focus({ preventScroll: true }); })));
 }
-const KNOBS = { bw: ['Black & white', 0, 1], ev: ['Light', -1.5, 1.5], con: ['Contrast', -.6, 1], grain: ['Grain', 0, 1], fade: ['Fade', 0, 1.3], vig: ['Vignette', 0, 1], warm: ['Warmth', 0, 1] };
+const KNOBS = { ev: ['Light', -1.5, 1.5], con: ['Contrast', -.6, 1], bw: ['Black & white', 0, 1], fade: ['Fade', 0, 1.3], vig: ['Vignette', 0, 1], warm: ['Warmth', 0, 1] };
+const redraw = () => { baseDirty = true; paint(); };
+// a grid of small pictures with a name under each. `list`: [name, spoken name, chosen?, settings, tile, what a tap does]
+function swatches(list, cls = '') {
+  const s = srcRect(), A = aspect(), sq = A > 1 ? [s[0] + s[2] * (1 - 1 / A) / 2, s[1], s[2] / A, s[3]] : [s[0], s[1] + s[3] * (1 - A) / 2, s[2], s[3] * A];
+  return el('div', { className: 'looks ' + cls }, ...list.map(([n, say, on, k, tile, fn]) => {
+    const c = el('canvas', { width: 120, height: 120 }); c.getContext('2d').drawImage(look.render(120, 120, sq, { ...BASE, ...k }, tile), 0, 0);
+    const b = el('button', { title: say, onclick: () => { mark(); lk = fn(); baseDirty = true; refresh(); } }, c, el('span', {}, n)); b.setAttribute('aria-label', say); b.setAttribute('aria-pressed', on); return b;
+  }));
+}
+// one slider under a grid
+function amount(label, val, on, off) {
+  const i = wide.matches ? field(label, 0, 1, val, on, pct) : el('div', { className: 'hs' }, range(label, 0, 1, val, on), el('span', {}, label));
+  if (off) { i.classList.add('off'); $('input', i).disabled = true; } return i;
+}
+// edits saved before filters had names are matched by their settings
+const filterNow = () => lk.id ?? Object.keys(PRESETS).find(id => ['bw', 'ev', 'con', 'fade', 'warm', 'vig', 'lvl'].every(k => Math.abs(PRESETS[id][k] - lk[k]) < .001));
+const PAGES = {
+  filter: ['Filter', C => {
+    const now = filterNow();
+    C.append(swatches(Object.entries(PRESETS).map(([id, p]) => [p.label, 'Filter: ' + p.label, id === now, { ...p, grain: p.grain * .5, gsize: 5 }, , () => withFilter(lk, id)])),
+      amount('Strength', lk.amt, v => { lk.amt = v; redraw(); }, now === 'none'));
+  }],
+  grain: ['Grain', C => {
+    const now = lk.film ?? (lk.grain ? 'film' : 'none');
+    // the grain itself, magnified on a plain grey
+    C.append(swatches(Object.entries(GRAINS).map(([id, q]) => [q.label, 'Grain: ' + q.label, id === now, { ...q, swatch: 1 }, [.4, 0, .07, 1], () => withGrain(lk, id)])),
+      amount('Amount', lk.grain, v => { lk.grain = v; lk.own = true; redraw(); }, now === 'none'));
+  }],
+  border: ['Border', C => C.append(swatches(BORDERS.map((n, i) => [n, 'Border: ' + n, i === (lk.border ?? 0), { ...lk, grain: 0, border: i, bsize: 3 }, , () => ({ ...lk, border: i })])))],
+  adjust: ['Adjust', C => {
+    const set = (k, v) => { lk[k] = v; redraw(); };
+    if (wide.matches) { C.append(...Object.entries(KNOBS).map(([k, [n, a, b]]) => field(n, a, b, lk[k], v => set(k, v), v => Math.round(v / Math.max(b, -a) * 100)))); return; }
+    C.append(el('div', { className: 'row even' }, ...Object.entries(KNOBS).map(([k, [n]]) => ib(k, n, () => { knob = k; panel(); }, knob === k))));
+    const [n, a, b] = KNOBS[knob]; C.append(el('div', { className: 'hs' }, range(n, a, b, lk[knob], v => set(knob, v)), el('span', {}, n)));
+  }],
+};
 function lookCard(C) {
-  const same = p => Object.keys(p).every(k => k === 'label' || Math.abs(p[k] - lk[k]) < .001), s = srcRect(), A = aspect(), sq = A > 1 ? [s[0] + s[2] * (1 - 1 / A) / 2, s[1], s[2] / A, s[3]] : [s[0], s[1] + s[3] * (1 - A) / 2, s[2], s[3] * A];
-  C.append(el('div', { className: 'looks' }, ...Object.values(PRESETS).map(p => {
-    const c = el('canvas', { width: 120, height: 120 }); c.getContext('2d').drawImage(look.render(120, 120, sq, { ...p, gsize: p.gsize * 5, grain: p.grain * .8 }), 0, 0);
-    const b = el('button', { title: p.label, onclick: () => { mark(); lk = { ...p }; baseDirty = true; refresh(); } }, c, el('span', {}, p.label)); b.setAttribute('aria-label', 'Look: ' + p.label); b.setAttribute('aria-pressed', same(p)); return b;
-  })));
-  if (wide.matches) { C.append(...Object.entries(KNOBS).map(([k, [n, a, b]]) => field(n, a, b, lk[k], v => { lk[k] = v; baseDirty = true; paint(); }, v => Math.round(v / Math.max(b, -a) * 100)))); return; }
-  C.append(el('div', { className: 'row' }, ...Object.entries(KNOBS).map(([k, [n]]) => ib(k, n, () => { knob = k; panel(); }, knob === k))));
-  const [n, a, b] = KNOBS[knob], out = el('span'), say = () => out.textContent = n;
-  say(); C.append(el('div', { className: 'hs' }, range(n, a, b, lk[knob], v => { lk[knob] = v; baseDirty = true; paint(); }), out));
+  C.append(tabs('seg', Object.entries(PAGES).map(([k, [n]]) => [k, n]), page, k => page = k));
+  PAGES[page][1](C);
 }
 function cropCard(C) {
   const own = photo.width / photo.height;
@@ -645,7 +679,7 @@ const decode = blob => new Promise((ok, no) => { const u = URL.createObjectURL(b
 async function open(canvas, doc) {
   if (photo && photo !== canvas) photo.width = 0; // free the last photo before the next one
   photo = canvas; items = []; sel = null; past = []; future = []; tab = 'doodles'; open_ = true; Object.assign(view, { z: 1, x: 0, y: 0, a: 0 });
-  lk = { ...PRESETS.cover, ...doc?.lk }; crop = { r: 0, z: 1, x: .5, y: .5, ...doc?.crop };
+  lk = doc?.lk ? { ...BASE, ...doc.lk } : { ...PRESETS.cover }; crop = { r: 0, z: 1, x: .5, y: .5, ...doc?.crop };
   look ??= new Look(); look.onrestore = () => { baseDirty = true; paint(); }; look.setPhoto(photo);
   document.body.dataset.screen = 'edit'; $('#editor').hidden = false; resize(); panel(); touched();
   for (const it of doc?.items ?? []) { try { await bake(it, screenPx()); items.push(it); } catch { /* a doodle that no longer exists */ } }

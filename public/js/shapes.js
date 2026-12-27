@@ -134,7 +134,19 @@ function candle(r, x, top, foot, k, w, glow) { // k: half its thickness
   return out;
 }
 
-// group: which row of the tray it sits in, 'shape' unless it says 'line'
+// The collections in the tray, in order. Every doodle has one home; `new` lists the latest again so they are easy to find.
+// `album` holds the cut-outs from the covers, sorted the same way.
+export const COLLECTIONS = [
+  { id: 'new', label: 'New', kinds: ['twinkle', 'openstar', 'hearts', 'wing', 'horns', 'balloon', 'partyhat', 'candle', 'gift', 'padlock', 'ribbon', 'contour', 'jag', 'shout', 'raycrown', 'glowhalo', 'tail', 'streamer'] },
+  { id: 'sky', label: 'Sky', kinds: ['star', 'openstar', 'twinkle', 'sparkle', 'moon', 'sun', 'planet', 'cloud', 'drop', 'dot'],
+    album: ['star-a', 'star-b', 'star-c', 'star-d', 'star-e', 'line-star', 'sparkle-a', 'sparkle-b', 'dot-a', 'dot-b', 'planet', 'saturn-a', 'saturn-b', 'cloud', 'puff-a', 'puff-b', 'spiral', 'ray-a', 'ray-b', 'ray-c', 'drop-a', 'drop-b', 'drop-c', 'drop-d', 'drop-e'] },
+  { id: 'charms', label: 'Charms', kinds: ['heart', 'fullheart', 'hearts', 'padlock', 'flower', 'rosette', 'cross', 'crystal', 'bolt', 'flame'], album: ['heart-a', 'heart-b', 'heart-c', 'heart-d', 'cross'] },
+  { id: 'party', label: 'Party', kinds: ['balloon', 'partyhat', 'gift', 'candle', 'streamer'] },
+  { id: 'wear', label: 'Wear', kinds: ['crown', 'halo', 'glowhalo', 'raycrown', 'horns', 'wing', 'tail', 'ribbon', 'burst'], album: ['halo', 'eye-a', 'eye-b', 'lashes', 'fringe', 'spikes'] },
+  { id: 'lines', label: 'Lines', kinds: ['contour', 'jag', 'waves', 'zigzag', 'loops', 'stitch', 'wire', 'underline', 'shiver', 'speed'], album: ['wire', 'waves', 'cord', 'shiver-a', 'shiver-b'] },
+  { id: 'marks', label: 'Marks', kinds: ['arrow', 'curl', 'circle', 'crossout', 'frame', 'arcs', 'shout', 'ticks', 'scribble', 'tangle'], album: ['burst', 'spark-a', 'tangle', 'bug', 'wing', 'frame'] },
+];
+
 export const SHAPES = {
   twinkle: { label: 'Twinkle', size: .18, make: r => {
     if (r() > .45) return fit(twinkle(r, .5, .5, .43, .058));
@@ -217,7 +229,7 @@ export const SHAPES = {
     if (chain) for (const d of [-1, 1]) for (let i = 0, n = 4; i < n; i++) { const u = (i + .5) / n, x = .5 + d * (a + u * (.47 - a)), y = top - k * .62 - u * u * .16; out.push(i % 2 ? S([[x - .05, y + d * .022], [x + .05, y - d * .022]], w * 1.15, { ...hand(r), taper: .1 }) : S(arc(x, y, .056, .034, r(), 6.6 + r(), r, .003, -d * .4), w * .7, hand(r))); }
     return fit(out);
   } },
-  ribbon: { label: 'Ribbon', group: 'line', size: .62, make: r => {
+  ribbon: { label: 'Ribbon', size: .62, make: r => {
     // a line wound around someone standing in the middle: each pass is a long S, left out where it goes behind them
     const n = pick(r, 1, 2, 2, 3, 3, 4), kind = pick(r, 'smooth', 'smooth', 'bumpy', 'spiky'), R = [.1, .075, .052, .04][n - 1], fall = [.16, .1, .07, .05][n - 1] * (.4 + r() * .9), A = .27 + r() * .11, body = .5 + r() * .22, step = fall + 4 * R + .02 + r() * .03, p1 = r() * 6, w = .019, out = [];
     const wide = y => A * (1 + .16 * Math.sin(y * 4.5 + p1)) + j(r, .012), put = pts => {
@@ -229,7 +241,7 @@ export const SHAPES = {
     if (r() > .45) put(hook(n * step + R, 1).slice(0, 3)); if (r() > .45) put(hook(-R * 1.2, -1).slice(0, 3));
     return fit(lean(out, j(r, .22), pick(r, 1, -1)));
   } },
-  contour: { label: 'Contour lines', group: 'line', size: .62, make: r => {
+  contour: { label: 'Contour lines', size: .62, make: r => {
     const n = upto(r, 4, 8), w = .017, out = [], q = [r() * 6, r() * 6, r() * 6];
     if (r() > .7) { // a hill seen from above
       const sq = .65 + r() * .3; for (let i = 0; i < n; i++) { const k = .44 * (1 - i / (n + .4)), a0 = r() * 6; out.push(S(path(30, u => { const a = a0 + u * (TAU + .12), R = k * (1 + .13 * Math.sin(2 * a + q[0] + i * .12) + .07 * Math.sin(3 * a + q[1] + i * .2)); return [.5 + R * Math.cos(a), .5 + R * sq * Math.sin(a)]; }), w, { ...hand(r), dry: .3, taper: .15 })); }
@@ -242,13 +254,13 @@ export const SHAPES = {
     const all = out.flatMap(z => z.pts), X = all.map(p => p[0]), Y = all.map(p => p[1]), k = .88 / Math.max(Math.max(...X) - Math.min(...X), Math.max(...Y) - Math.min(...Y));
     return fit(lean(fit(out.map(z => ({ ...z, pts: z.pts.map(p => [p[0] * k, p[1] * k]) }))), r() * TAU, pick(r, 1, -1)));
   } },
-  jag: { label: 'Jagged line', group: 'line', size: .42, make: r => {
+  jag: { label: 'Jagged line', size: .42, make: r => {
     const n = upto(r, 4, 10), loose = r() > .7, amp = (.07 + r() * .08) * (n > 7 ? .7 : 1), drift = j(r, .12), p = path(n, u => { const i = Math.round(u * n); return [.05 + .9 * (u + (i && i < n ? j(r, .32 / n) : 0)), .5 + (i % 2 ? 1 : -1) * amp * (.45 + r() * .85) + drift * Math.sin(u * 3.1)]; });
     const out = [S(p, .027, { curved: loose, tone: .4 + r() * .4, dry: .25 })], more = r();
     if (more > .75) out.push(S(p.map(([x, y]) => [x + .02 + j(r, .01), y + .12 + j(r, .012)]), .024, { curved: loose, ...hand(r) })); else if (more > .5) out.push(S(shake(r, p.slice(1, -1), .01), .018, { curved: loose, tone: .95, dry: .5 }));
     return fit(lean(out, j(r, .5)));
   } },
-  shout: { label: 'Shout lines', group: 'line', size: .34, make: r => {
+  shout: { label: 'Shout lines', size: .34, make: r => {
     const n = upto(r, 3, 5), jagged = r() > .5, fan = .5 + r() * .5, w = .034, out = [];
     for (let i = 0; i < n; i++) {
       const a = (i / (n - 1) - .5) * 2 * fan + j(r, .06), l = .42 + r() * .28, k = upto(r, 4, 6) + (jagged ? 0 : 1), c = Math.cos(a), s = Math.sin(a), d0 = .24 + r() * .05, flip = pick(r, 1, -1);
@@ -256,25 +268,25 @@ export const SHAPES = {
     }
     return fit(lean(out, 0, pick(r, 1, -1)));
   } },
-  raycrown: { label: 'Ray ring', group: 'line', size: .62, make: r => {
+  raycrown: { label: 'Ray ring', size: .62, make: r => {
     const open = r() > .4 ? .7 + r() * .5 : 0, l = .08 + r() * .08, tips = r() > .65, R = .44 - l * 1.3 - (tips ? .06 : 0), sq = .85 + r() * .15, n = Math.round((TAU - open * 2) * R * sq / (.075 + r() * .035));
     return fit(rays(r, .5, .5, R * sq, R, Math.PI / 2 + open, Math.PI / 2 + TAU - open, n, l, .027 + r() * .009, tips));
   } },
-  glowhalo: { label: 'Glowing halo', group: 'line', size: .46, make: r => {
+  glowhalo: { label: 'Glowing halo', size: .46, make: r => {
     const n = upto(r, 2, 4), a0 = r() * 6, rx = .33, ry = .075 + r() * .035, d1 = r() * 6, out = [];
     out.push(S(path(n * 14, u => { const a = a0 + u * TAU * n, k = 1 + .05 * Math.sin(a * .37 + d1) - u * .05; return [.5 + rx * k * Math.cos(a) + .012 * Math.sin(a * .6), .56 + ry * k * Math.sin(a) + .014 * Math.sin(a * .45 + d1)]; }), .021, { tone: .45, dry: .35 }));
     if (r() > .5) out.push(S(path(12, u => { const a = a0 + 2 + u * 4; return [.5 + rx * .98 * Math.cos(a), .56 + ry * Math.sin(a)]; }), .016, { tone: .95, dry: .5 }));
     out.push(...rays(r, .5, .56, rx + .06, ry + .07, Math.PI * .97, Math.PI * 2.03, upto(r, 6, 9), .1, .021));
     return fit(lean(out, j(r, .2)));
   } },
-  tail: { label: 'Devil tail', group: 'line', size: .42, make: r => {
+  tail: { label: 'Devil tail', size: .42, make: r => {
     const amp = .1 + r() * .1, m = pick(r, 1, 1.5), p = path(12, u => [.05 + .72 * u, .62 - .22 * u + amp * Math.sin(u * TAU * m * .75 + 2.6)]), e = p.at(-1), z = p.at(-2), a = Math.atan2(e[1] - z[1], e[0] - z[0]), c = Math.cos(a), s = Math.sin(a), put = (x, y) => [e[0] + x * c - y * s, e[1] + x * s + y * c], w = .026, l = .2 + r() * .06, b = .085 + r() * .035, out = [S(p, w * 1.1, { tone: .5, dry: .2, taper: .2 })];
     const T = put(l, 0), A = put(-.055, b), B = put(-.055, -b), C = put(.015, 0), up = bend(B, put(l * .5, -b * 1.05), T), low = bend(T, put(l * .5, b * 1.05), A), kind = pick(r, 'hatch', 'hatch', 'full', 'none');
     if (kind !== 'none') out.push(...hatch(r, [...up, ...low, C], a + 1.1, kind === 'full' ? .024 : .034, kind === 'full' ? .024 : .015, .8));
     out.push(S(up, w, hand(r)), S(low, w, hand(r)), S(bend(A, put(.03, b * .3), C, 3), w, hand(r)), S(bend(C, put(.03, -b * .3), B, 3), w, hand(r)));
     return fit(lean(out, j(r, .4), pick(r, 1, -1)));
   } },
-  streamer: { label: 'Streamer', group: 'line', size: .32, make: r => {
+  streamer: { label: 'Streamer', size: .32, make: r => {
     const kind = pick(r, 'curl', 'wave', 'band', 'band'), t = j(r, .7), w = .036, q = r() * 6;
     if (kind === 'wave') { const m = 1.2 + r() * 1.3; return fit(lean([S(path(20, u => [.06 + .88 * u, .5 + (.06 + .1 * u) * Math.sin(u * TAU * m + q)]), w * 1.15, { tone: .4 + r() * .4, dry: .25 })], t)); }
     if (kind === 'curl') { const n = upto(r, 2, 4), R = .19 - n * .02; return fit(lean([S(path(n * 14, u => { const a = u * TAU * n + 2; return [.12 + .76 * u - R * .8 * Math.cos(a) * (1 - .4 * u), .5 + R * Math.sin(a) * (1 - .4 * u) + .08 * Math.sin(u * 4 + q)]; }), w, { tone: .4 + r() * .4, dry: .25 })], t)); }
@@ -426,12 +438,12 @@ export const SHAPES = {
     for (let i = 0; i < n; i++) { const a = rot + Math.PI / 2 + i * Math.PI / n, l = i ? .3 + r() * .07 : .44; out.push(S([[.5 - l * Math.cos(a), .5 - l * Math.sin(a)], [.5 + l * Math.cos(a), .5 + l * Math.sin(a)]], .055, { tone: .3 + r() * .6, taper: .7 })); }
     return out;
   } },
-  burst: { label: 'Burst', group: 'line', size: .6, make: r => {
+  burst: { label: 'Burst', size: .6, make: r => {
     const out = [], n = 17 + (r() * 8 | 0), a0 = r() * TAU;
     for (let i = 0; i < n; i++) { const a = a0 + i / n * TAU + j(r, .07), p = .15 + r() * .06, q = .27 + r() * .21; out.push(S([[.5 + p * Math.cos(a), .5 + p * Math.sin(a)], [.5 + q * Math.cos(a + j(r, .02)), .5 + q * Math.sin(a)]], .012 + r() * .013, { tone: .2 + r() * .7, dry: .75, taper: .8 })); }
     return out;
   } },
-  underline: { label: 'Underline', group: 'line', size: .5, make: r => {
+  underline: { label: 'Underline', size: .5, make: r => {
     const kind = pick(r, 'plain', 'wave', 'hook'), n = upto(r, 1, 3), t = j(r, .07), w = .036 + r() * .012, bow = j(r, .05), out = [];
     if (kind === 'hook') { // one line that turns back on itself
       const p = []; for (let i = 0; i <= n; i++) { const y = .42 + i * .075, l = .43 - i * (.06 + r() * .04), d = i % 2 ? -1 : 1; p.push([.5 - d * l, y + d * .015], [.5, y + bow * .5 - .012], [.5 + d * l, y - d * .01]); }
@@ -445,17 +457,17 @@ export const SHAPES = {
     }
     return out;
   } },
-  scribble: { label: 'Scribble', group: 'line', size: .26, make: r => {
+  scribble: { label: 'Scribble', size: .26, make: r => {
     const t = .42 + j(r, .2), c = Math.cos(t), s = Math.sin(t), n = 5 + (r() * 3 | 0), out = [];
     for (let i = 0; i < n; i++) { const y = (i / (n - 1) - .5) * .42, l = .37 * (1 - Math.abs(i / (n - 1) - .45) * .5) * (.8 + r() * .35), m = j(r, .06), f = r() > .5 ? 1 : -1; out.push(S([[-l * f + m, y + j(r, .02)], [m, y + j(r, .02)], [l * f + m, y + j(r, .02)]].map(([x, z]) => [.5 + x * c - z * s, .5 + x * s + z * c]), .085 + r() * .035, { tone: .2 + r() * .75, dry: .45 })); }
     return out;
   } },
-  loops: { label: 'Loops', group: 'line', size: .55, make: r => {
+  loops: { label: 'Loops', size: .55, make: r => {
     const n = upto(r, 3, 8), pitch = .8 / n, h = Math.min(.24, pitch * (.65 + r() * .75)), fat = pitch * (.62 + r() * .3), sl = j(r, .45), grow = j(r, .5), t = j(r, .1), p = [], N = n * 14, dir = r() > .5 ? 1 : -1;
     for (let i = 0; i <= N; i++) { const u = i / N, a = u * n * TAU, k = 1 + grow * (u - .5) * 1.4 + j(r, .03), y = -dir * h * k * Math.cos(a); p.push([.08 + .84 * u - fat * k * Math.sin(a) - y * sl, .5 - y]); }
     return fit([S(turn(p, t), .026 + r() * .01, { tone: .5, dry: .3 })]);
   } },
-  tangle: { label: 'Tangle', group: 'line', size: .34, make: r => {
+  tangle: { label: 'Tangle', size: .34, make: r => {
     // a wandering square-cornered line that fills a rough disc
     const p = [[.74, .03], [.66, .17], [.7, .23], [.64, .27]]; let a = 2.6, x = .62, y = .34;
     for (let i = 0; i < 44; i++) {
@@ -469,31 +481,31 @@ export const SHAPES = {
     }
     return [S(p, .023, { ...straight, tone: .7, dry: .15 })];
   } },
-  wire: { label: 'Barbed wire', group: 'line', size: .9, make: r => {
+  wire: { label: 'Barbed wire', size: .9, make: r => {
     const f = r() * 6, amp = .05 + r() * .05, Y = x => .5 + amp * Math.sin(x * 6 + f) + amp * .5 * Math.sin(x * 11 + f * 2), out = [];
     for (const k of [0, 1]) { const p = []; for (let i = 0; i <= 60; i++) { const x = .02 + .96 * i / 60; p.push([x, Y(x) + .013 * Math.sin(x * 34 + k * Math.PI)]); } out.push(S(p, .0125, { tone: k ? .95 : .35, dry: .15 })); }
     const n = 3 + (r() * 2 | 0); for (let i = 0; i < n; i++) { const x = .1 + .8 * (i + .1 + r() * .5) / n; out.push(...barb(r, x, Y(x), .042, j(r, .3))); }
     return out;
   } },
-  ticks: { label: 'Ticks', group: 'line', size: .22, make: r => {
+  ticks: { label: 'Ticks', size: .22, make: r => {
     const n = upto(r, 3, 6), sp = .42 + r() * .5 + n * .04, a0 = j(r, .5), long = r() > .5, w = .082 - n * .005, out = [];
     for (let i = 0; i < n; i++) { const u = i / (n - 1) * 2 - 1, a = a0 - Math.PI / 2 + u * sp + j(r, .06), q = .34 + r() * .05, l = (long ? .5 - .2 * Math.abs(u) : .26 + .16 * Math.abs(u)) * (.85 + r() * .3), c = Math.cos(a), s = Math.sin(a); out.push(S([[.5 + q * c, .88 + q * s], [.5 + (q + l * .5) * c + j(r, .008), .88 + (q + l * .5) * s + j(r, .008)], [.5 + (q + l) * c, .88 + (q + l) * s]], w * (.85 + r() * .3), { tone: .3 + r() * .6, dry: .35, taper: .55 })); }
     return fit(out);
   } },
-  waves: { label: 'Three lines', group: 'line', size: .9, make: r => { const f = r() * 6, b = .3 + r() * .4; return [0, 1, 2].map(k => { const p = []; for (let i = 0; i <= 44; i++) { const x = i / 44, t = Math.max(0, (x - b) / (1 - b)); p.push([.02 + x * .96, .45 + k * .035 + .1 * Math.min(1, t * 2.2) + .022 * Math.min(1, t * 3) * Math.sin(x * 34 + f) + j(r, .0012)]); } return S(p, .0095, { tone: .35 + r() * .5, dry: .3 }); }); } },
-  speed: { label: 'Speed lines', group: 'line', size: .5, make: r => {
+  waves: { label: 'Three lines', size: .9, make: r => { const f = r() * 6, b = .3 + r() * .4; return [0, 1, 2].map(k => { const p = []; for (let i = 0; i <= 44; i++) { const x = i / 44, t = Math.max(0, (x - b) / (1 - b)); p.push([.02 + x * .96, .45 + k * .035 + .1 * Math.min(1, t * 2.2) + .022 * Math.min(1, t * 3) * Math.sin(x * 34 + f) + j(r, .0012)]); } return S(p, .0095, { tone: .35 + r() * .5, dry: .3 }); }); } },
+  speed: { label: 'Speed lines', size: .5, make: r => {
     const n = upto(r, 4, 9), gap = .06 + r() * .025, t = pick(r, 0, -.5, .5) + j(r, .15), fan = r() > .6 ? .5 : 0, f = r() > .5 ? 1 : -1, out = [];
     for (let i = 0; i < n; i++) { const v = i - (n - 1) / 2, y = .5 + v * gap + j(r, .012), a = .06 + r() * .3, b = .94 - r() * r() * .35, Y = x => y + v * gap * fan * (x - .5); out.push(S(turn([[a, Y(a)], [(a + b) / 2, Y((a + b) / 2) + j(r, .005)], [b, Y(b)]], t, f), .02 + r() * .018, { tone: .2 + r() * .7, dry: .55, taper: .7 })); }
     return fit(out);
   } },
-  shiver: { label: 'Shiver', group: 'line', size: .3, make: r => [0, 1, 2].slice(0, 2 + (r() * 2 | 0)).map(k => { const p = [], f = r() * 6, l = .6 + r() * .35; for (let i = 0; i <= 20; i++) { const t = i / 20; p.push([.5 - l / 2 + l * t, .4 + k * .09 + .022 * Math.sin(t * 20 + f)]); } return S(p, .024, { tone: .3 + r() * .5, dry: .6 }); }) },
-  arcs: { label: 'Echo arcs', group: 'line', size: .3, make: r => {
+  shiver: { label: 'Shiver', size: .3, make: r => [0, 1, 2].slice(0, 2 + (r() * 2 | 0)).map(k => { const p = [], f = r() * 6, l = .6 + r() * .35; for (let i = 0; i <= 20; i++) { const t = i / 20; p.push([.5 - l / 2 + l * t, .4 + k * .09 + .022 * Math.sin(t * 20 + f)]); } return S(p, .024, { tone: .3 + r() * .5, dry: .6 }); }) },
+  arcs: { label: 'Echo arcs', size: .3, make: r => {
     const n = upto(r, 2, 5), a = pick(r, 0, 1, 2, 3) * Math.PI / 2 + j(r, .5), h = .5 + r() * .75, q0 = .22 + r() * .12, gap = (.78 - q0) / Math.max(2, n - 1) * (.75 + r() * .25), sq = .85 + r() * .15, ox = .5 - Math.cos(a) * .42, oy = .5 - Math.sin(a) * .42, out = [];
     for (let i = 0; i < n; i++) { const q = q0 + i * gap, d = h * (1 + j(r, .16)); out.push(S(arc(ox, oy, q, q * sq, a - d + j(r, .08), a + d, r, .005), .052 - n * .003 + j(r, .005), { tone: .3 + r() * .6, dry: .35, taper: .5 })); }
     return fit(out);
   } },
-  zigzag: { label: 'Zigzag', group: 'line', size: .5, make: r => [S(zig(r, .06, .56, .94, .44, 13 + (r() * 6 | 0), .055), .026, { ...straight, tone: .45, dry: .5 }), S(zig(r, .1, .56, .7, .47, 9, .045), .016, { ...straight, tone: .95, dry: .6 })] },
-  stitch: { label: 'Stitches', group: 'line', size: .5, make: r => {
+  zigzag: { label: 'Zigzag', size: .5, make: r => [S(zig(r, .06, .56, .94, .44, 13 + (r() * 6 | 0), .055), .026, { ...straight, tone: .45, dry: .5 }), S(zig(r, .1, .56, .7, .47, 9, .045), .016, { ...straight, tone: .95, dry: .6 })] },
+  stitch: { label: 'Stitches', size: .5, make: r => {
     const n = upto(r, 6, 11), kind = pick(r, 'dash', 'cross', 'rail'), way = pick(r, 'bow', 'wave', 'ring'), b = (r() > .5 ? 1 : -1) * (.05 + r() * .15), t = j(r, .3), sq = .7 + r() * .3, l = (way === 'ring' ? 2.2 : .88) / n, w = .028 + r() * .008, out = [];
     const at = u => way === 'ring' ? [.5 + .36 * Math.cos(u * TAU), .5 + .36 * sq * Math.sin(u * TAU)] : [.06 + .88 * u, .5 + b * (way === 'bow' ? Math.sin(u * Math.PI) - .5 : .6 * Math.sin(u * TAU))];
     for (let i = 0; i < n; i++) {
@@ -503,8 +515,8 @@ export const SHAPES = {
     if (kind === 'rail') { const p = []; for (let i = 0; i <= 30; i++) p.push(at(i / 30)); out.unshift(S(turn(p, t), w * .8, { tone: .4, dry: .3 })); }
     return out;
   } },
-  arrow: { label: 'Arrow', group: 'line', size: .34, make: r => { const b = j(r, .16), y = .5 + j(r, .06); return [S([[.08, y + b], [.36, y - b * .4], [.64, y - b * .3], [.9, y]], .038, { tone: .5, dry: .3 }), S([[.72, y - .15], [.92, y]], .036, { tone: .8 }), S([[.71, y + .13], [.92, y]], .036, { tone: .6 })]; } },
-  curl: { label: 'Curly arrow', group: 'line', size: .44, make: r => {
+  arrow: { label: 'Arrow', size: .34, make: r => { const b = j(r, .16), y = .5 + j(r, .06); return [S([[.08, y + b], [.36, y - b * .4], [.64, y - b * .3], [.9, y]], .038, { tone: .5, dry: .3 }), S([[.72, y - .15], [.92, y]], .036, { tone: .8 }), S([[.71, y + .13], [.92, y]], .036, { tone: .6 })]; } },
+  curl: { label: 'Curly arrow', size: .44, make: r => {
     const n = upto(r, 0, 2), b = (r() > .5 ? 1 : -1) * (.08 + r() * .12) * (n ? .7 : 1.4), w = .034 + r() * .008, Y = x => .52 + b * Math.sin((x - .06) / .82 * Math.PI * (n ? 1.5 : 1)), p = [], up = r() > .5 ? 1 : -1;
     const at = n === 1 ? [.35 + r() * .2] : [.3 + r() * .05, .58 + r() * .05], q = n === 1 ? .1 + r() * .06 : .075 + r() * .025; let k = 0;
     for (let x = .06; x < .9; x += .07) {
@@ -517,8 +529,8 @@ export const SHAPES = {
     return fit(out);
   } },
   crown: { label: 'Crown', size: .28, make: r => { const p = [[.12, .72], [.1, .34], [.32, .55], [.5, .22], [.67, .55], [.9, .32], [.88, .72]].map(([x, y]) => [x + j(r, .025), y + j(r, .025)]); return [S(p, .042, { ...straight, tone: .55 }), S([[.12, .73], [.5, .75], [.88, .72]], .046, { tone: .8 }), S([[.15, .8], [.86, .79]], .03, { tone: .35, dry: .6 })]; } },
-  circle: { label: 'Loop', group: 'line', size: .4, make: r => { const a = r() * 6; return [S(arc(.5, .5, .42, .37 + r() * .05, a, a + 6.9, r, .008, j(r, .4)), .03, { tone: .5, dry: .35 }), S(arc(.5, .5, .4, .38, a + 1, a + 5 + r(), r, .009), .018, { tone: .9, dry: .6 })]; } },
-  crossout: { label: 'Cross-out', group: 'line', size: .28, make: r => {
+  circle: { label: 'Loop', size: .4, make: r => { const a = r() * 6; return [S(arc(.5, .5, .42, .37 + r() * .05, a, a + 6.9, r, .008, j(r, .4)), .03, { tone: .5, dry: .35 }), S(arc(.5, .5, .4, .38, a + 1, a + 5 + r(), r, .009), .018, { tone: .9, dry: .6 })]; } },
+  crossout: { label: 'Cross-out', size: .28, make: r => {
     const kind = pick(r, 'x', 'strike', 'scratch'), t = j(r, .25), out = [], w = .06 + r() * .02;
     if (kind === 'x') { for (let k = upto(r, 1, 2); k--;) for (const d of [1, -1]) { const l = .38 + r() * .06, b = j(r, .03); out.push(S(turn(shake(r, [[.5 - l * d, .5 - l], [.5 + b, .5 + b], [.5 + l * d, .5 + l]], .035), t), w * (k ? .7 : 1), { tone: k ? .95 : .3 + r() * .4, dry: .35 })); } return fit(out); }
     if (kind === 'strike') { for (let i = 0, n = upto(r, 2, 3); i < n; i++) { const y = .5 + (i - (n - 1) / 2) * .16, s = j(r, .05); out.push(S(turn([[.05 + r() * .06, y + s], [.5, y + j(r, .015)], [.95 - r() * .06, y - s]], t), w, { tone: .3 + r() * .6, dry: .4 })); } return out; }
@@ -526,7 +538,7 @@ export const SHAPES = {
     if (r() > .4) out.push(S(turn(zig(r, .16, .5, .84, .5, upto(r, 6, 9), .14), t + .15), w * .5, { ...straight, tone: .95, dry: .5 }));
     return out;
   } },
-  frame: { label: 'Frame', group: 'line', size: .72, make: r => { const q = () => j(r, .008), a = .06, b = .94, P = [[a, a], [b, a], [b, b], [a, b]]; return P.map((p, i) => { const n = P[(i + 1) % 4], e = .008; return S([[p[0] + q() - (i % 2 ? 0 : (i ? -e : e)), p[1] + q()], [(p[0] + n[0]) / 2 + q() * .5, (p[1] + n[1]) / 2 + q() * .5], [n[0] + q(), n[1] + q()]], .016, { tone: .35 + r() * .4, dry: .2 }); }); } },
+  frame: { label: 'Frame', size: .72, make: r => { const q = () => j(r, .008), a = .06, b = .94, P = [[a, a], [b, a], [b, b], [a, b]]; return P.map((p, i) => { const n = P[(i + 1) % 4], e = .008; return S([[p[0] + q() - (i % 2 ? 0 : (i ? -e : e)), p[1] + q()], [(p[0] + n[0]) / 2 + q() * .5, (p[1] + n[1]) / 2 + q() * .5], [n[0] + q(), n[1] + q()]], .016, { tone: .35 + r() * .4, dry: .2 }); }); } },
 };
 
 // ---- one-line capitals for chalk lettering, on a 4 x 6 grid
